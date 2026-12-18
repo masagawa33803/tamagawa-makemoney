@@ -15,12 +15,19 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: node scripts/update.mjs
-      - run: node scripts/st.mjs
-      - run: node scripts/nige.mjs
-      - run: node scripts/tama.mjs
-      - run: node scripts/deme.mjs
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || (git commit -m "update data" && git push)
+      - run: node scripts/st.mjs
+        continue-on-error: true
+      - run: node scripts/nige.mjs
+        continue-on-error: true
+      - run: node scripts/tama.mjs
+        continue-on-error: true
+      - run: node scripts/deme.mjs
+        continue-on-error: true
+      - run: |
           git add data
           git diff --cached --quiet || (git commit -m "update data" && git push)
