@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多摩川 予想</title>
+<style>
+:root{--bg:#f6f7f9;--cd:#fff;--tx:#1b1f24;--sb:#667085;--bd:#d9dde3;--ac:#0b6bcb;--hi:#e8f1fc}
+@media(prefers-color-scheme:dark){:root{--bg:#14171b;--cd:#1d2127;--tx:#e8eaed;--sb:#9aa3ae;--bd:#333a43;--ac:#5aa7f5;--hi:#1f2e40}}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,"Hiragino Sans",sans-serif}
+main{max-width:760px;margin:0 auto;padding:14px}h1{font-size:19px;margin:4px 0 10px}h2{font-size:15px;margin:0 0 8px}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px;overflow-x:auto}
+button{border:1px solid var(--bd);background:var(--cd);color:var(--tx);border-radius:8px;padding:6px 10px;margin:0 4px 6px 0;cursor:pointer}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+table{border-collapse:collapse;width:100%;min-width:520px}th,td{padding:4px 6px;text-align:center;border-bottom:1px solid var(--bd)}th{color:var(--sb);font-weight:500;font-size:12px}
+td.l{text-align:left}.s{color:var(--sb);font-size:12px}
+.bar{height:8px;background:var(--hi);border-radius:4px;min-width:60px}.bar i{display:block;height:100%;background:var(--ac);border-radius:4px}
+li{display:flex;justify-content:space-between;padding:5px 8px;list-style:none;border-bottom:1px solid var(--bd)}ol{margin:0;padding:0}
+</style></head><body><main>
+<h1>🚤 多摩川 予想</h1>
+<div class="c" id="top"></div><div id="race"></div>
+<div class="c"><h2>月別データ（結果の蓄積）</h2><div id="mon"></div></div>
+<p class="s">非公式データ(Boatrace Open API)を元にした簡易モデルです。舟券は自己責任で。</p>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const RB={A1:.5,A2:.25,B1:0,B2:-.3},RN=['','A1','A2','B1','B2'];
+const rk=x=>/^[AB][12]$/.test(x)?x:(RN[x]||'B1'),f=(v,d=2)=>v==null?'-':Number(v).toFixed(d);
+let D,S,di=0,ri=0;
+function prior(date){
+  const m=S.months[date.slice(0,7)];let src=m&&m.races>=40?m:null;
+  if(!src){src={races:0,w:[0,0,0,0,0,0]};Object.values(S.months).forEach(x=>{src.races+=x.races;x.w.forEach((v,i)=>src.w[i]+=v)})}
+  return{p:src.w.map(v=>(v+1)/(src.races+6)),n:src.races,month:m&&m.races>=40?date.slice(0,7)+'の':'全期間の'};
+}
+function calc(r,date){
+  const pr=prior(date),ex=r.racers.filter(x=>x.ex).map(x=>x.ex),mean=ex.length?ex.reduce((a,b)=>a+b)/ex.length:null;
+  const s=r.racers.map(x=>Math.exp(Math.log(pr.p[(x.c||x.e)-1])+RB[rk(x.rank)]+((x.nw??5.5)-5.5)*.35+((x.lw??5.5)-5.5)*.2+((x.m2??35)-35)*.02+(.16-(x.st??.16))*6+(mean&&x.ex?(mean-x.ex)*3:0)));
+  const T=s.reduce((a,b)=>a+b),res=[];
+  for(let a=0;a<6;a++)for(let b=0;b<6;b++)if(b!=a)for(let c=0;c<6;c++)if(c!=a&&c!=b)res.push([a,b,c,s[a]/T*s[b]/(T-s[a])*s[c]/(T-s[a]-s[b])]);
+  return{s,T,res:res.sort((x,y)=>y[3]-x[3]).slice(0,10),pr};
+}
+function draw(){
+  const d=D.days[di];
+  $('top').innerHTML=D.days.map((x,i)=>`<button class="${i==di?'on':''}" onclick="di=${i};ri=0;draw()">${x.date}</button>`).join('')+
+   (d.held===null?'<p>この日の出走表はまだ公開されていません。</p>':d.held===false?'<p><b>多摩川は非開催です。</b></p>':
+    '<div>'+d.races.map((r,i)=>`<button class="${i==ri?'on':''}" onclick="ri=${i};draw()">${r.n}R</button>`).join('')+'</div>');
+  if(!d.held){$('race').innerHTML='';return}
+  const r=d.races[ri],k=calc(r,d.date);
+  $('race').innerHTML=`<div class="c"><h2>${r.n}R ${esc(r.title)} <span class="s">締切 ${esc((r.closed||'').slice(11,16))}</span></h2><table><tr><th>枠</th><th>選手</th><th>級</th><th>全国</th><th>当地</th><th>モーター2連</th><th>平均ST</th><th>展示</th><th>1着確率</th></tr>`+
+   r.racers.map((x,i)=>`<tr><td>${x.e}</td><td class="l">${esc(x.name)}</td><td>${rk(x.rank)}</td><td>${f(x.nw)}</td><td>${f(x.lw)}</td><td>${f(x.m2,1)}</td><td>${f(x.st)}</td><td>${f(x.ex)}</td><td><div class="bar"><i style="width:${Math.min(100,k.s[i]/k.T*160)}%"></i></div>${(k.s[i]/k.T*100).toFixed(1)}%</td></tr>`).join('')+
+   `</table><p class="s">枠の有利さは${k.pr.month}多摩川${k.pr.n}レースの結果から計算しています。展示は直前情報が出ると表示されます。</p></div>
+   <div class="c"><h2>3連単 上位10点</h2><ol>${k.res.map(x=>`<li><b>${x[0]+1}-${x[1]+1}-${x[2]+1}</b><span>${(x[3]*100).toFixed(1)}%</span></li>`).join('')}</ol></div>`;
+}
+Promise.all([fetch('data/tamagawa.json').then(r=>r.json()),fetch('data/stats.json').then(r=>r.json())]).then(([a,b])=>{D=a;S=b;
+  const ms=Object.entries(S.months).sort();
+  $('mon').innerHTML='<table><tr><th>月</th><th>R数</th>'+[1,2,3,4,5,6].map(i=>`<th>${i}コース</th>`).join('')+'<th>水温</th><th>風速</th></tr>'+
+   ms.map(([m,v])=>`<tr><td>${m}</td><td>${v.races}</td>`+v.w.map(x=>`<td>${v.races?(x/v.races*100).toFixed(0):'-'}%</td>`).join('')+`<td>${f(v.wt,1)}</td><td>${f(v.ws,1)}</td></tr>`).join('')+'</table>';
+  D.days.length?draw():$('top').textContent='データがまだありません。';
+}).catch(()=>{$('top').textContent='データを読み込めませんでした。'});
+</script></main></body></html>
