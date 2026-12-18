@@ -37,6 +37,13 @@ function calc(r,date){
   const ratio=sa/sg,pf=1/(1+Math.exp(-(Math.log(base/(1-base))-.7*Math.log(ratio))));
   return{i1,p,n,rr,mr,tr,base,ch,ratio,pf,m};
 }
+function skill(q){
+  if(!q||!q.n)return '<span class="s">実績なし</span>';
+  if(!q.w)return '<span class="s">勝利なし</span>';
+  let b=1;[2,3].forEach(t=>{if(q.t[t]>q.t[b])b=t});
+  if(!q.t[b])return `<span class="s">3技以外で${q.w}勝</span>`;
+  return `${TN[b]} ${q.t[b]}/${q.w}勝`+(q.w<5?' <span class="w">⚠</span>':'');
+}
 function draw(){
   const d=D.days[di];
   $('top').innerHTML=D.days.map((x,i)=>`<button class="${i==di?'on':''}" onclick="di=${i};ri=0;draw()">${x.date}</button>`).join('')+
@@ -46,7 +53,7 @@ function draw(){
   const k=calc(d.races[ri],d.date);
   if(!k){$('out').innerHTML='<div class="c">1コースの選手が分かりません。</div>';return}
   const L=k.p?k.p.l.reduce((a,b)=>a+b,0):0;
-  const lose=L?[1,2,3,4,5].map(t=>`${TN[t]} ${Math.round(k.p.l[t]/L*100)}%`).join(' ／ '):'実績なし';
+  const lose=L?[1,2,3,4,5].map(t=>`${TN[t]} ${Math.round(k.p.l[t]/L*100)}%`).join(' ／ ')+` <span class="s">（${L}敗）</span>`:'実績なし';
   $('out').innerHTML=`<div class="c"><h2>イン逃げ確率（${k.i1.e}号艇 ${esc(k.i1.name)}）</h2><div class="big">${P(k.pf)}</div>
    <p class="s">ベース ${P(k.base)} → 挑戦者の強さ（全国平均の${k.ratio.toFixed(2)}倍）で補正</p>
    <table><tr><th>ベースの要素</th><th>値</th><th>母数</th></tr>
@@ -54,11 +61,10 @@ function draw(){
    <tr><td class="l">②多摩川の当月のイン逃げ率</td><td>${P(k.mr)}</td><td>${k.m?k.m.n:0}</td></tr>
    <tr><td class="l">③選手の多摩川でのイン逃げ率</td><td>${P(k.tr)}</td><td>${k.p?k.p.tn:0}</td></tr></table></div>
    <div class="c"><h2>この選手の敗因（イン戦で負けたときの決まり手）</h2><p>${lose}</p></div>
-   <div class="c"><h2>挑戦者（2〜6コース）</h2><table><tr><th>コース</th><th>選手</th><th>1着率</th><th>全国平均</th><th>倍率</th><th>得意な決まり手</th><th>母数</th></tr>`+
-   k.ch.map(h=>{const q=h.q,n=q?q.n:0;let tk='-';
-     if(q&&q.w){let b=1;[2,3].forEach(t=>{if(q.t[t]>q.t[b])b=t});tk=`${TN[b]} ${Math.round(q.t[b]/q.w*100)}%`}
-     return `<tr><td>${h.c}</td><td class="l">${h.o?esc(h.o.name):'-'}</td><td>${P(h.a)}</td><td>${P(h.g)}</td><td>${(h.a/h.g).toFixed(2)}</td><td>${tk}</td><td>${n}${n<10?' <span class="w">⚠</span>':''}</td></tr>`}).join('')+
-   `</table><p class="s">進入コースは、展示で進入が分かればそのコース、まだなら枠なりで見ています。</p></div>`;
+   <div class="c"><h2>挑戦者（2〜6コース）</h2><table><tr><th>コース</th><th>選手</th><th>1着率</th><th>全国平均</th><th>倍率</th><th>得意な決まり手<br>(回数/勝数)</th><th>母数</th></tr>`+
+   k.ch.map(h=>{const n=h.q?h.q.n:0;
+     return `<tr><td>${h.c}</td><td class="l">${h.o?esc(h.o.name):'-'}</td><td>${P(h.a)}</td><td>${P(h.g)}</td><td>${(h.a/h.g).toFixed(2)}</td><td>${skill(h.q)}</td><td>${n}${n<10?' <span class="w">⚠</span>':''}</td></tr>`}).join('')+
+   `</table><p class="s">得意な決まり手は、そのコースで勝ったレースのうち、差し・まくり・まくり差しで最も多かったものです。勝ち数が5回未満のときは参考程度に。進入コースは、展示で進入が分かればそのコース、まだなら枠なりで見ています。</p></div>`;
 }
 const J=u=>fetch(u).then(r=>r.ok?r.json():Promise.reject());
 Promise.all([J('data/tamagawa.json'),J('data/nige.json')]).then(([a,b])=>{
