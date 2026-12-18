@@ -1,0 +1,20 @@
+name: probe-b
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo apt-get install -y lhasa
+      - run: |
+          for d in 20261219 20261220 20261221; do
+            ym=${d:0:6}; yy=${d:2:6}
+            url="https://www1.mbrace.or.jp/od2/B/${ym}/b${yy}.lzh"
+            code=$(curl -sS -o /tmp/b$d.lzh -w "%{http_code}" "$url")
+            echo "=== $d : HTTP $code"
+            if [ "$code" = "200" ]; then
+              cd /tmp && lha -xqf b$d.lzh && ls
+              f=$(ls /tmp | grep -i "^b${yy}.txt$" | head -1)
+              iconv -f cp932 -t utf-8 "/tmp/$f" | awk '/^05BBGN/,/^05BEND/' | head -45
+              cd -
+            fi
+          done
