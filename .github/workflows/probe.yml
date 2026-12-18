@@ -1,0 +1,30 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq lhasa
+      - name: probe
+        run: |
+          got=""
+          for d in 20261210 20251210 20231210 20211210 20191210; do
+            ym=${d:0:6}; y6=${d:2}
+            for k in K; do
+              u="https://www1.mbrace.or.jp/od2/$k/$ym/$(echo $k | tr A-Z a-z)$y6.lzh"
+              code=$(curl -s -o "f$d.lzh" -w '%{http_code}' -A 'Mozilla/5.0' "$u")
+              echo "$d -> HTTP $code size=$(stat -c%s f$d.lzh) $u"
+              if [ "$code" = "200" ] && [ -z "$got" ]; then got="f$d.lzh"; fi
+            done
+            sleep 2
+          done
+          if [ -n "$got" ]; then
+            mkdir -p out && cd out && lha x "../$got" > /dev/null 2>&1
+            ls -l
+            echo "=== 先頭90行 ==="
+            iconv -f CP932 -t UTF-8 -c * | sed -n '1,90p'
+            echo "=== 決まり手・ST を含む行 ==="
+            iconv -f CP932 -t UTF-8 -c * | grep -n -E '決まり手|ＳＴ|ST|スタート' | head -15
+          else
+            echo "どの日付も取得できませんでした"
+          fi
