@@ -1,70 +1,36 @@
-<!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>多摩川 スタート予想</title>
-<style>
-:root{--bg:#f6f7f9;--cd:#fff;--tx:#1b1f24;--sb:#667085;--bd:#d9dde3;--ac:#0b6bcb}
-@media(prefers-color-scheme:dark){:root{--bg:#14171b;--cd:#1d2127;--tx:#e8eaed;--sb:#9aa3ae;--bd:#333a43;--ac:#5aa7f5}}
-body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,"Hiragino Sans",sans-serif}
-main{max-width:760px;margin:0 auto;padding:14px}h1{font-size:19px;margin:4px 0 6px}a{color:var(--ac)}
-.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px;overflow-x:auto}
-.p{background:#15395a;color:#dbe7f3;border-radius:14px;padding:10px 8px;margin-bottom:10px}
-.p svg{width:100%;display:block}
-button{border:1px solid var(--bd);background:var(--cd);color:var(--tx);border-radius:8px;padding:6px 10px;margin:0 4px 6px 0;cursor:pointer}
-button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-.s{color:var(--sb);font-size:12px}.w{color:#d9822b;font-size:12px}
-table{border-collapse:collapse;width:100%;min-width:420px}th,td{padding:4px 6px;text-align:center;border-bottom:1px solid var(--bd)}
-th{color:var(--sb);font-weight:500;font-size:12px}td.l{text-align:left}
-</style></head><body><main>
-<h1>⏱ 多摩川 スタート予想</h1>
-<p class="s"><a href="./">← 予想ページへ</a><br>
-過去1年・全国のレースで、その選手がその進入コースから出たSTの実績です。矢印が平均ST、薄い帯がSTの出やすい範囲（中央80%）。<br>
-安定率＝<b>過去の各レース</b>で、ST最速の選手との差が0.04秒以内だった割合 ／ 出遅れ率＝同じく0.08秒以上遅れた割合</p>
-<div class="c" id="top"></div><div id="out"></div>
-<script>
-const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const pct=(a,n)=>n?Math.round(a/n*100)+'%':'-';
-const COL=['#fff','#222','#e53935','#1e88e5','#fdd835','#43a047'],TXT=['#222','#fff','#fff','#fff','#222','#fff'];
-const X=st=>104+(0.28-Math.min(.28,Math.max(0,st)))/0.28*300;
-const Q=(h,f)=>{const T=h.reduce((a,b)=>a+b,0);let c=0;for(let b=0;b<h.length;b++){c+=h[b];if(c>=T*f)return b/100}return .28};
-let D,S,di=0,ri=0;
-function chart(rows){
-  const H=30+rows.length*56;
-  let s=`<svg viewBox="0 0 460 ${H}" font-family="system-ui,sans-serif">`;
-  s+=`<text x="104" y="16" font-size="12" fill="#9fb8d0">← 遅い</text><text x="${X(0)}" y="16" font-size="12" text-anchor="middle" fill="#fff">スリット</text>`;
-  for(let k=5;k<=25;k+=5)s+=`<line x1="${X(k/100)}" x2="${X(k/100)}" y1="22" y2="${H-4}" stroke="#fff" stroke-opacity=".15"/><text x="${X(k/100)}" y="${H}" font-size="11" text-anchor="middle" fill="#9fb8d0">${(k/100).toFixed(2)}</text>`;
-  s+=`<line x1="${X(0)}" x2="${X(0)}" y1="22" y2="${H-4}" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 4"/>`;
-  rows.forEach((r,i)=>{
-    const t=26+i*56,cy=t+28,p=r.p,e=r.x.e,n=p?p.n:0;
-    s+=`<line x1="0" x2="460" y1="${t}" y2="${t}" stroke="#fff" stroke-opacity=".12"/>`;
-    s+=`<circle cx="18" cy="${cy}" r="13" fill="${COL[e-1]}" stroke="#fff" stroke-opacity=".7"/><text x="18" y="${cy+6}" font-size="16" font-weight="700" text-anchor="middle" fill="${TXT[e-1]}">${e}</text>`;
-    s+=`<text x="38" y="${cy+5}" font-size="13" fill="#dbe7f3">${esc(String(r.x.name||'').replace(/\s/g,'').slice(0,4))}</text>`;
-    if(!n)return;
-    const mean=p.s/n,mx=X(mean),x1=X(Q(p.h,.9)),x2=X(Q(p.h,.1));
-    s+=`<rect x="${x1-4}" y="${cy-17}" width="${Math.max(8,x2-x1+8)}" height="34" rx="8" fill="#fff" fill-opacity=".13"/>`;
-    s+=`<g opacity="${n<10?.5:1}"><polygon points="${mx-62},${cy-9} ${mx-24},${cy-9} ${mx},${cy} ${mx-24},${cy+9} ${mx-62},${cy+9}" fill="${COL[e-1]}" stroke="#fff" stroke-opacity=".7"/></g>`;
-    s+=`<text x="${mx+7}" y="${cy+7}" font-size="19" font-weight="700" fill="#fff">${mean.toFixed(2)}${n<10?'⚠':''}</text>`;
-  });
-  return s+'</svg>';
+// 全24場の結果から、選手×進入コース別のST分布・順位を data/st3.json にためる(前日まで・1日1回だけ処理)
+import fs from 'node:fs';
+const BASE='https://boatraceopenapi.github.io/api/v1/', START='2026-01-01', NB=29, F='data/st3.json';
+const ymd=d=>d.toISOString().slice(0,10);
+const add=(s,n)=>ymd(new Date(Date.parse(s)+n*864e5));
+const today=ymd(new Date(Date.now()+9*36e5));
+const rd=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return d}};
+async function get(d){
+  const u=`${BASE}${d.slice(0,4)}/${d.replaceAll('-','')}.json`;
+  for(let i=0;i<3;i++){
+    try{const r=await fetch(u);if(r.status===404)return null;if(r.ok)return await r.json();}catch{}
+    await new Promise(r=>setTimeout(r,1500));
+  }
 }
-function table(rows){
-  return '<table><tr><th>号艇</th><th>選手</th><th>進入</th><th>平均ST</th><th>安定率</th><th>出遅れ率</th><th>母数</th></tr>'+rows.map(r=>{
-    const p=r.p,n=p?p.n:0;
-    return `<tr><td>${r.x.e}</td><td class="l">${esc(r.x.name)}</td><td>${r.c}</td>`+(n?
-      `<td>${(p.s/n).toFixed(3)}</td><td>${pct(p.ok,n)}</td><td>${pct(p.late,n)}</td><td>${n}${n<10?' <span class="w">⚠10未満</span>':''}</td>`:
-      '<td colspan="4" class="s">この進入コースの実績なし</td>')+'</tr>';
-  }).join('')+'</table>';
+fs.mkdirSync('data',{recursive:true});
+const st=rd(F,{through:add(START,-1),racers:{}});
+const before=st.through;
+for(let d=add(st.through,1);d<today;d=add(d,1)){
+  const j=await get(d); if(j===undefined)break;
+  for(const s of Object.values(j?.programs?.stadiums||{}))for(const r of Object.values(s.races||{})){
+    const rs=Object.values(r.result?.racers||{}).filter(x=>x.number&&typeof x.start_timing==='number'&&x.start_timing>=0&&x.course_number>=1&&x.course_number<=6);
+    if(!rs.length)continue;
+    const best=Math.min(...rs.map(x=>x.start_timing));
+    for(const x of rs){
+      const p=((st.racers[x.number]??={})[x.course_number]??={n:0,s:0,r:0,ok:0,late:0,h:Array(NB).fill(0)});
+      const dl=x.start_timing-best;
+      p.n++; p.s=Math.round((p.s+x.start_timing)*1000)/1000;
+      p.r+=1+rs.filter(y=>y.start_timing<x.start_timing).length;
+      if(dl<=0.0401)p.ok++;
+      if(dl>=0.0799)p.late++;
+      p.h[Math.min(NB-1,Math.round(x.start_timing*100))]++;
+    }
+  }
+  st.through=d;
 }
-function draw(){
-  const d=D.days[di];
-  $('top').innerHTML=D.days.map((x,i)=>`<button class="${i==di?'on':''}" onclick="di=${i};ri=0;draw()">${x.date}</button>`).join('')+
-   (d.held===null?'<p>この日の出走表はまだ公開されていません。</p>':d.held===false?'<p><b>多摩川は非開催です。</b></p>':
-    '<div>'+d.races.map((r,i)=>`<button class="${i==ri?'on':''}" onclick="ri=${i};draw()">${r.n}R</button>`).join('')+'</div>');
-  if(!d.held){$('out').innerHTML='';return}
-  const rows=d.races[ri].racers.slice().sort((a,b)=>a.e-b.e).map(x=>{const c=x.c||x.e;return{x,c,p:S.racers[x.no]?.[c]}});
-  $('out').innerHTML=`<div class="p">${chart(rows)}</div><div class="c">${table(rows)}<p class="s">進入コースは、展示で進入が分かればそのコース、まだなら枠なりで見ています。</p></div>`;
-}
-Promise.all([fetch('data/tamagawa.json').then(r=>r.json()),fetch('data/st2.json').then(r=>r.json())]).then(([a,b])=>{
-  D=a;S=b;D.days.length?draw():$('top').textContent='データがまだありません。';
-}).catch(()=>{$('top').textContent='データを読み込めませんでした。'});
-</script></main></body></html>
+if(st.through!==before||!fs.existsSync(F))fs.writeFileSync(F,JSON.stringify(st));
