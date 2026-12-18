@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>診断</title>
+<style>body{font:14px/1.6 system-ui,sans-serif;padding:14px;max-width:720px;margin:auto}li{margin:4px 0}.ok{color:#1a8a3a}.ng{color:#d33}</style></head><body>
+<h1>診断</h1><ul id="o"></ul>
+<script>
+const o=document.getElementById('o');
+const add=(t,ok)=>{const li=document.createElement('li');li.className=ok?'ok':'ng';li.textContent=(ok?'✓ ':'✗ ')+t;o.appendChild(li)};
+async function f(u){try{const r=await fetch(u+'?t='+Date.now());if(!r.ok){add(u+'：読めません（'+r.status+'）',false);return null}const t=await r.text();add(u+'：読めました（'+Math.round(t.length/1024)+'KB）',true);return t}catch(e){add(u+'：失敗 '+e,false);return null}}
+(async()=>{
+  for(const u of ['data/tamagawa.json','data/nige.json','data/st3.json','data/st2.json','data/tama.json','data/deme.json']){
+    const t=await f(u);
+    if(t){try{const j=JSON.parse(t);if(u.endsWith('tamagawa.json'))add('出走表の日付：'+j.days.map(d=>d.date+(d.held===true?'（開催・'+d.races.length+'R）':d.held===false?'（非開催）':'（未公開）')).join(' ／ '),true)}catch(e){add(u+'：JSONが壊れています '+e,false)}}
+  }
+  const h=await f('sim.html');
+  if(h){const m=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].pop();
+    if(!m)add('sim.html：プログラム部分が見つかりません（貼り付けが途中で切れた可能性）',false);
+    else try{new Function(m[1]);add('sim.html：プログラムの文法は正常です',true)}catch(e){add('sim.html：プログラムにエラーがあります → '+e.message,false)}}
+})();
+</script></body></html>
