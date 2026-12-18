@@ -8,30 +8,38 @@
 body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,"Hiragino Sans",sans-serif}
 main{max-width:760px;margin:0 auto;padding:14px}h1{font-size:19px;margin:4px 0 6px}a{color:var(--ac)}
 .c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
-.r{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.r>div:first-child{flex:1;min-width:150px}
+.r{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.r>div:first-child{flex:1;min-width:180px}
 button{border:1px solid var(--bd);background:var(--cd);color:var(--tx);border-radius:8px;padding:6px 10px;margin:0 4px 6px 0;cursor:pointer}
 button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-.s{color:var(--sb);font-size:12px}
-.g{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;width:270px;max-width:100%}
-.g i{aspect-ratio:1;background:var(--ac);border-radius:2px;display:block}
+.s{color:var(--sb);font-size:12px}.w{color:#d9822b;font-size:12px}
+svg{flex:1;min-width:240px;max-width:420px;color:var(--sb)}
+.gl{stroke:var(--bd);stroke-width:1}.z{stroke:var(--tx);stroke-width:2}.b{fill:var(--ac)}.m{stroke:#e67e22;stroke-width:2}
 </style></head><body><main>
 <h1>⏱ 多摩川 スタート予想</h1>
-<p class="s"><a href="./">← 予想ページへ</a> ／ 濃いほど、その選手がそのSTと順位になりやすい（縦:ST順位1〜6、横:ST 0.00→0.28以上）</p>
+<p class="s"><a href="./">← 予想ページへ</a><br>
+横軸はST（左が遅い、右の太線が0.00、細線は0.05刻み）。棒は過去1年・全国の、その進入コースでのSTの回数。オレンジの線が平均ST。<br>
+安定率＝そのレースのST1位から0.04秒以内だった割合 ／ 出遅れ率＝1位から0.08秒以上遅れた割合</p>
 <div class="c" id="top"></div><div id="out"></div>
 <script>
-const NB=15,$=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let D,S,G,di=0,ri=0;
-function info(no){
-  const p=S.racers[no],n=p?p.n:0;
-  const sm=((p?p.sum:0)+10*G)/(n+10);
-  let ra=null;if(p){let t=0;p.h.forEach((c,i)=>t+=c*(Math.floor(i/NB)+1));ra=t/n}
-  return{p,n,sm,mean:n?p.sum/n:null,ra};
+const NB=29,$=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pct=(a,n)=>n?Math.round(a/n*100)+'%':'-';
+let D,S,di=0,ri=0;
+function strip(p){
+  const X=b=>10+(28-b)*10;
+  let s='<svg viewBox="0 0 300 48">';
+  for(let b=0;b<=28;b+=5)s+=`<line class="${b?'gl':'z'}" x1="${X(b)}" x2="${X(b)}" y1="12" y2="46"/><text x="${X(b)}" y="9" font-size="8" text-anchor="middle" fill="currentColor">${(b/100).toFixed(2)}</text>`;
+  if(p){
+    const m=Math.max(...p.h,1);
+    p.h.forEach((c,b)=>{if(c){const h=c/m*32;s+=`<rect class="b" x="${X(b)-4}" y="${46-h}" width="8" height="${h}" rx="1"/>`}});
+    const mx=X(Math.min(28,p.s/p.n*100));s+=`<line class="m" x1="${mx}" x2="${mx}" y1="12" y2="46"/>`;
+  }
+  return s+'</svg>';
 }
-function heat(p){
-  if(!p)return'<span class="s">データなし</span>';
-  const m=Math.max(...p.h,1);let h='<div class="g">';
-  for(let o=0;o<6;o++)for(let b=0;b<NB;b++){const c=p.h[o*NB+b];h+=`<i style="opacity:${c?(.15+.85*c/m).toFixed(2):.04}"></i>`}
-  return h+'</div>';
+function row(x){
+  const c=x.c||x.e,p=S.racers[x.no]?.[c],n=p?p.n:0;
+  return `<div class="c r"><div><b>${x.e}号艇 ${esc(x.name)}</b> <span class="s">${c}コースの実績</span><br>`+
+   (n?`平均ST ${(p.s/n).toFixed(3)} ／ 安定率 ${pct(p.ok,n)} ／ 出遅れ率 ${pct(p.late,n)} ／ ${n}走`:'<span class="s">この進入コースの実績なし</span>')+
+   (n&&n<10?`<br><span class="w">⚠ 母数${n}走（10未満）参考程度に</span>`:'')+`</div>${strip(p)}</div>`;
 }
 function draw(){
   const d=D.days[di];
@@ -39,12 +47,9 @@ function draw(){
    (d.held===null?'<p>この日の出走表はまだ公開されていません。</p>':d.held===false?'<p><b>多摩川は非開催です。</b></p>':
     '<div>'+d.races.map((r,i)=>`<button class="${i==ri?'on':''}" onclick="ri=${i};draw()">${r.n}R</button>`).join('')+'</div>');
   if(!d.held){$('out').innerHTML='';return}
-  const rows=d.races[ri].racers.map(x=>({x,...info(x.no)})).sort((a,b)=>a.sm-b.sm);
-  $('out').innerHTML=rows.map((r,i)=>`<div class="c r"><div><b>${i+1}位予想</b>　${r.x.e}号艇 ${esc(r.x.name)}<br>
-   <span class="s">予想ST ${r.sm.toFixed(3)} ／ 平均ST ${r.mean==null?'-':r.mean.toFixed(3)} ／ 平均順位 ${r.ra==null?'-':r.ra.toFixed(1)} ／ ${r.n}走</span></div>${heat(r.p)}</div>`).join('');
+  $('out').innerHTML=d.races[ri].racers.map(row).join('');
 }
-Promise.all([fetch('data/tamagawa.json').then(r=>r.json()),fetch('data/st.json').then(r=>r.json())]).then(([a,b])=>{
-  D=a;S=b;let t=0,n=0;Object.values(S.racers).forEach(p=>{t+=p.sum;n+=p.n});G=n?t/n:.16;
-  D.days.length?draw():$('top').textContent='データがまだありません。';
+Promise.all([fetch('data/tamagawa.json').then(r=>r.json()),fetch('data/st2.json').then(r=>r.json())]).then(([a,b])=>{
+  D=a;S=b;D.days.length?draw():$('top').textContent='データがまだありません。';
 }).catch(()=>{$('top').textContent='データを読み込めませんでした。（初回の集計が終わるまで数十分かかることがあります）'});
 </script></main></body></html>
