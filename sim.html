@@ -13,7 +13,7 @@ button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .s{color:var(--sb);font-size:12px}.w{color:#d9822b;font-size:12px}.big{font-size:42px;font-weight:700;line-height:1.1;margin-bottom:6px}
 .bd{display:inline-block;width:22px;height:22px;line-height:22px;border-radius:50%;text-align:center;font-weight:700;font-size:13px;border:1px solid #8886;margin-right:3px}
 .bar{display:inline-block;position:relative;width:100%;background:var(--hi);border-radius:6px;overflow:hidden;vertical-align:middle}.bar i{display:block;height:100%;background:var(--ac)}
-.tk{position:absolute;top:0;bottom:0;width:3px;background:#e67e22;text-decoration:none}
+.tk{position:absolute;top:0;bottom:0;width:3px;background:#000;box-shadow:0 0 0 1px #fff;text-decoration:none}
 .r{display:flex;align-items:center;gap:6px;margin:5px 0}.r .n{width:6em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.r .g{flex:1;min-width:60px}.r b{width:3.8em;text-align:right}.r .d{font-size:11px;white-space:nowrap}
 @media(max-width:480px){.r .n{width:4.2em}}
 .hd{border-top:1px solid var(--bd);margin-top:12px;padding-top:6px}
@@ -27,12 +27,13 @@ th{color:var(--sb);font-weight:500;font-size:12px}td.l{text-align:left}summary{c
 <div class="c" id="head"></div><div id="out"></div>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const TN=['逃げ','差し','まくり','まくり差し','抜き','恵まれ'],TC=['#888','#1e88e5','#e53935','#8e24aa','#fb8c00','#43a047'];
+const TN=['逃げ','差し','まくり','まくり差し','抜き','恵まれ'],TC=['#888','#444','#6b6b6b','#8f8f8f','#b3b3b3','#d2d2d2'];
 const COL=['#fff','#222','#e53935','#1e88e5','#fdd835','#43a047'],TXT=['#222','#fff','#fff','#fff','#222','#fff'];
 const P=v=>(v*100).toFixed(1)+'%',sh=(x,n,p0,k)=>(x+k*p0)/(n+k),R=Math.random;
 const badge=e=>`<span class="bd" style="background:${COL[e-1]};color:${TXT[e-1]}">${e}</span>`;
-const bar=(v,mx=1,h=10)=>`<span class="bar" style="height:${h}px"><i style="width:${Math.min(100,v/mx*100)}%"></i></span>`;
-const barA=(v,avg,h=10)=>`<span class="bar" style="height:${h}px"><i style="width:${Math.min(100,v*100)}%"></i>${avg!=null?`<u class="tk" style="left:${Math.min(99,avg*100)}%"></u>`:''}</span>`;
+const fill=e=>`background:${COL[e-1]};box-shadow:inset 0 0 0 1px #8889`;
+const bar=(v,mx=1,h=10,e)=>`<span class="bar" style="height:${h}px"><i style="width:${Math.min(100,v/mx*100)}%;${e?fill(e):''}"></i></span>`;
+const barA=(v,avg,h=10,e)=>`<span class="bar" style="height:${h}px"><i style="width:${Math.min(100,v*100)}%;${e?fill(e):''}"></i>${avg!=null?`<u class="tk" style="left:${Math.min(99,avg*100)}%"></u>`:''}</span>`;
 const dif=(v,a)=>{const d=(v-a)*100;return `<span class="s d">場${P(a)}（${d>=0?'+':''}${d.toFixed(1)}）</span>`};
 const pick=w=>{let s=0;for(const x of w)s+=x;let r=R()*s;for(let i=0;i<w.length;i++){r-=w[i];if(r<=0)return i}return w.length-1};
 const pickX=(w,x,y)=>{let s=0;for(let i=0;i<w.length;i++)if(i!==x&&i!==y)s+=w[i];let r=R()*s,last=0;for(let i=0;i<w.length;i++){if(i===x||i===y)continue;last=i;r-=w[i];if(r<=0)return i}return last};
@@ -83,7 +84,7 @@ function axisView(m,head,boats){
   if(!tot||!ax)return '<p class="s">該当する展開がありません。</p>';
   const x=+ax[0],others=boats.map(b=>b.e).filter(e=>e!==head&&e!==x);
   const blk=f=>{const a=others.map(j=>[j,m[f(j)]||0]).sort((p,q)=>q[1]-p[1]),mx=a.length&&a[0][1]?a[0][1]/tot:1;
-    return a.map(([j,v])=>`<div class="r">${f(j).split('-').map(Number).map(badge).join('')}<span class="g">${bar(v/tot,mx)}</span><b>${P(v/tot)}</b></div>`).join('')};
+    return a.map(([j,v])=>`<div class="r">${f(j).split('-').map(Number).map(badge).join('')}<span class="g">${bar(v/tot,mx,10,j)}</span><b>${P(v/tot)}</b></div>`).join('')};
   return `<p>軸：${lab(x)}　<span class="s">2・3着に残る率 ${P(ax[1]/tot)}</span></p><h3>${head}-${x}-その他</h3>${blk(j=>`${head}-${x}-${j}`)}<h3>${head}-その他-${x}</h3>${blk(j=>`${head}-${j}-${x}`)}`;
 }
 function others(boats){
@@ -102,4 +103,29 @@ function tamaTable(){
   if(!TM)return '<p class="s">多摩川の枠別・決まり手の集計は、準備中です。</p>';
   const N=Object.values(TM.m).reduce((s,m)=>s+m.n,0);
   return `<table><tr><th>コース</th><th>1着率</th>${TN.map(t=>`<th>${t}</th>`).join('')}</tr>`+TP.map((a,i)=>{const w=a.reduce((x,y)=>x+y,0);
-    return `<tr><td>${i+1}</td><td>${N?P(w/N):'-'}</td>${a.map(v=>`
+    return `<tr><td>${i+1}</td><td>${N?P(w/N):'-'}</td>${a.map(v=>`<td>${w?Math.round(v/w*100)+'%':'-'}</td>`).join('')}</tr>`}).join('')+`</table><p class="s">${N}レースの集計。決まり手は、そのコースの1着のうちの割合です。</p>`;
+}
+function demeView(){
+  if(!DM)return '<p class="s">出目の集計は、準備中です。（今は、各選手の2・3着率だけで2着・3着を決めています）</p>';
+  return [0,1,2,3].map(t=>{
+    const A=DM.a,T=DM.t,sA=A.slice(t*216,t*216+216).reduce((x,y)=>x+y,0)||1,sT=T.slice(t*216,t*216+216).reduce((x,y)=>x+y,0);
+    const L=[];for(let k=0;k<216;k++){const i=t*216+k;L.push([(T[i]+20*A[i]/sA)/(sT+20),k])}
+    L.sort((x,y)=>y[0]-x[0]);
+    return `<h3>${TN[t]}のとき（多摩川${sT}走＋全国）</h3>`+L.slice(0,4).map(([v,k])=>{const c=[Math.floor(k/36)+1,Math.floor(k/6)%6+1,k%6+1];
+      return `<div class="r">${c.map(badge).join('')}<span class="g">${bar(v,L[0][0],10,c[0])}</span><b>${P(v)}</b></div>`}).join('');
+  }).join('')+'<p class="s">丸の数字は進入コースです（1着-2着-3着）。割合は、その決まり手で決まったレースのうちの割合です。</p>';
+}
+function draw(){
+  const d=D.days[di];
+  $('head').innerHTML=D.days.map((x,i)=>`<button class="${i==di?'on':''}" onclick="di=${i};ri=0;draw()">${x.date}</button>`).join('')+
+   (d.held===null?'<p>この日の出走表はまだ公開されていません。</p>':d.held===false?'<p><b>多摩川は非開催です。</b></p>':
+    '<div>'+d.races.map((r,i)=>`<button class="${i==ri?'on':''}" onclick="ri=${i};draw()">${r.n}R</button>`).join('')+'</div>'+
+    `<div class="s">4コース</div><div><button class="${!slow?'on':''}" onclick="slow=false;draw()">ダッシュ</button><button class="${slow?'on':''}" onclick="slow=true;draw()">スロー</button></div>`+
+    `<div class="s">スタート</div><div><button class="${sm=='off'?'on':''}" onclick="sm='off';draw()">加味しない</button><button class="${sm=='avg'?'on':''}" onclick="sm='avg';draw()">平均STで加味</button></div>`);
+  if(!d.held){$('out').innerHTML='';return}
+  const boats=prep(d.races[ri]);
+  if(!boats.some(b=>b.c===1)){$('out').innerHTML='<div class="c">1コースの選手が分かりません。</div>';return}
+  const B=base(boats,d.date),o=sim(boats,Math.log(B.pf/(1-B.pf))),nm=(o.N-o.nige)||1,pr=o.nige/o.N;
+  const i1=boats.findIndex(b=>b.c===1),e1=boats[i1].e;
+  const mo=S.tm[d.date.slice(0,7)],monN=mo&&mo.n?mo.nige/mo.n:null;
+  const rowW=(i,v)=>{const a=AW[boats[i].c-1];return
