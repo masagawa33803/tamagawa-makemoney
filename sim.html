@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多摩川 最終予想</title>
+<style>
+:root{--bg:#f6f7f9;--cd:#fff;--tx:#1b1f24;--sb:#667085;--bd:#d9dde3;--ac:#0b6bcb}
+@media(prefers-color-scheme:dark){:root{--bg:#14171b;--cd:#1d2127;--tx:#e8eaed;--sb:#9aa3ae;--bd:#333a43;--ac:#5aa7f5}}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,"Hiragino Sans",sans-serif}
+main{max-width:760px;margin:0 auto;padding:14px}h1{font-size:19px;margin:4px 0 6px}h2{font-size:15px;margin:0 0 6px}a{color:var(--ac)}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px;overflow-x:auto}
+button{border:1px solid var(--bd);background:var(--cd);color:var(--tx);border-radius:8px;padding:6px 10px;margin:0 4px 6px 0;cursor:pointer}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.s{color:var(--sb);font-size:12px}.w{color:#d9822b;font-size:12px}.big{font-size:40px;font-weight:700;line-height:1.1}
+table{border-collapse:collapse;width:100%;min-width:400px}th,td{padding:4px 6px;text-align:center;border-bottom:1px solid var(--bd)}
+th{color:var(--sb);font-weight:500;font-size:12px}td.l{text-align:left}
+</style></head><body><main>
+<h1>🎯 多摩川 最終予想（シミュレーション）</h1>
+<p class="s"><a href="./">← 予想ページへ</a> ／ <a href="st.html">スタート予想</a> ／ <a href="nige.html">逃げ確率の内訳</a><br>過去1年・全国の実績から、1万回レースを再現した結果です。係数は仮の値で、実際の結果との照合はまだです。</p>
+<div class="c" id="top"></div><div id="out"></div>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TN=['逃げ','差し','まくり','まくり差し','抜き','恵まれ'],P=v=>(v*100).toFixed(1)+'%',sh=(x,n,p0,k)=>(x+k*p0)/(n+k),R=Math.random;
+const pick=w=>{let s=0;for(const x of w)s+=x;let r=R()*s;for(let i=0;i<w.length;i++){r-=w[i];if(r<=0)return i}return w.length-1};
+const gauss=()=>Math.sqrt(-2*Math.log(1-R()))*Math.cos(6.2832*R());
+let D,S,ST,TM,di=0,ri=0,slow=false,g0,gc,tmAll,GM,TP;
+function base(boats,date){
+  const b1=boats.find(b=>b.c===1),p=S.racers[b1.no]?.[1],n=p?p.n:0;
+  const rr=sh(p?p.t[0]:0,n,g0,10),m=S.tm[date.slice(0,7)],mr=sh(m?m.nige:0,m?m.n:0,tmAll,20),tr=sh(p?p.tg:0,p?p.tn:0,rr,10);
+  const bs=.4*rr+.35*mr+.25*tr;let sa=0,sg=0;
+  boats.forEach(b=>{if(b.c>=2){const q=S.racers[b.no]?.[b.c];b.a=sh(q?q.w:0,q?q.n:0,gc[b.c-1],10);sa+=b.a;sg+=gc[b.c-1]}});
+  const ratio=sa/sg;return{pf:1/(1+Math.exp(-(Math.log(bs/(1-bs))-.7*Math.log(ratio)))),bs,ratio};
+}
+function prep(r){
+  return r.racers.slice().sort((a,b)=>a.e-b.e).map(x=>{
+    const c=x.c||x.e,q=S.racers[x.no]?.[c],s=ST.racers[x.no]?.[c],n=q?q.n:0,h=s&&s.n>=5?s.h:null;
+    const ps=TP[c-1].slice(1).reduce((a,b)=>a+b,0);
+    const pt=[1,2,3,4,5].map(t=>((q?q.t[t]:0)+5*(TM?(TP[c-1][t]+1)/(ps+5):.2))/((q?q.w:0)+5));
+    return{e:x.e,c,no:x.no,name:x.name,q,n,pt,a:0,m:slow?(c===4?.6:c===5?1.3:1):1,
+      smp:h?()=>Math.max(0,(pick(h)+R()-.5)/100):()=>Math.max(0,.16+.045*gauss()),
+      s2:sh(q?q.s2:0,n,1/6,10),s3:sh(q?q.s3:0,n,1/6,10)};
+  });
+}
+function sim(boats,L0,N=10000){
+  const i1=boats.findIndex(b=>b.c===1),z=()=>Array(6).fill(0);
+  const o={N,nige:0,w:z(),t:z(),h:z(),n2:z(),n2b:z(),ht:boats.map(z),tri:{},triB:{}};
+  const near=boats.map((b,i)=>i).filter(i=>boats[i].c>=2&&boats[i].c<=4);
+  for(let k=0;k<N;k++){
+    const dev=boats.map(b=>b.smp()-GM[b.c-1]);
+    const adv=near.length?near.reduce((s,i)=>s+dev[i],0)/near.length-dev[i1]:0;
+    const nige=R()<1/(1+Math.exp(-(L0+12*adv)));
+    let w=i1,t=0;
+    if(!nige){w=pick(boats.map((b,i)=>i===i1?0:b.a*b.m*Math.exp(-10*(dev[i]-dev[i1]))));t=1+pick(boats[w].pt)}
+    const s=pick(boats.map((b,i)=>i===w?0:b.s2*Math.exp(-5*dev[i])));
+    const u=pick(boats.map((b,i)=>(i===w||i===s)?0:b.s3*Math.exp(-5*dev[i])));
+    const key=`${boats[w].e}-${boats[s].e}-${boats[u].e}`;o.w[w]++;
+    if(nige){o.nige++;o.n2[s]++;o.tri[key]=(o.tri[key]||0)+1}
+    else{o.t[t]++;o.h[w]++;o.ht[w][t]++;o.n2b[s]++;o.triB[key]=(o.triB[key]||0)+1}
+  }
+  return o;
+}
+const top=(a,k)=>a.map((v,i)=>[v,i]).sort((x,y)=>y[0]-x[0]).slice(0,k);
+const tri=(m,k,d)=>Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,k);
+function others(boats){
+  const rows=[];
+  boats.forEach(b=>{
+    const q=b.q,n=b.n,x=v=>n?`${P(v/n)} <span class="s">(${v}/${n})</span>${n<10?' <span class="w">⚠</span>':''}`:'<span class="s">実績なし</span>';
+    if(b.c===2)rows.push([b,'逃がし率（イン逃げを許した割合）',x(q?q.l[0]:0)]);
+    if(b.c===3)rows.push([b,'捲られ率（負けた時の決まり手がまくり）',x(q?q.l[2]:0)]);
+    if(b.c===4&&!slow){rows.push([b,'捲り率',x(q?q.t[2]:0)]);rows.push([b,'捲り差し率',x(q?q.t[3]:0)])}
+    if(b.c===4&&slow)rows.push([b,'捲られ率',x(q?q.l[2]:0)]);
+    if(b.c===5&&slow)rows.push([b,'捲り率',x(q?q.t[2]:0)]);
+  });
+  return '<table><tr><th>コース</th><th>選手</th><th>指標</th><th>値（回数/走）</th></tr>'+rows.map(([b,l,v])=>`<tr><td>${b.c}</td><td class="l">${esc(b.name)}</td><td class="l">${l}</td><td>${v}</td></tr>`).join('')+'</table>';
+}
+function tamaTable(){
+  if(!TM)return '<p class="s">多摩川の枠別・決まり手の集計は、準備中です。</p>';
+  const N=Object.values(TM.m).reduce((s,m)=>s+m.n,0);
+  return `<table><tr><th>コース</th><th>1着率</th>${TN.map(t=>`<th>${t}</th>`).join('')}</tr>`+TP.map((a,i)=>{const w=a.reduce((x,y)=>x+y,0);
+    return `<tr><td>${i+1}</td><td>${N?P(w/N):'-'}</td>${a.map(v=>`<td>${w?Math.round(v/w*100)+'%':'-'}</td>`).join('')}</tr>`}).join('')+`</table><p class="s">${N}レースの集計。決まり手は、そのコースの1着のうちの割合です。</p>`;
+}
+function draw(){
+  const d=D.days[di];
+  $('top').innerHTML=D.days.map((x,i)=>`<button class="${i==di?'on':''}" onclick="di=${i};ri=0;draw()">${x.date}</button>`).join('')+
+   (d.held===null?'<p>この日の出走表はまだ公開されていません。</p>':d.held===false?'<p><b>多摩川は非開催です。</b></p>':
+    '<div>'+d.races.map((r,i)=>`<button class="${i==ri?'on':''}" onclick="ri=${i};draw()">${r.n}R</button>`).join('')+'</div>'+
+    `<div>4コース：<button class="${!slow?'on':''}" onclick="slow=false;draw()">ダッシュ</button><button class="${slow?'on':''}" onclick="slow=true;draw()">スロー</button></div>`);
+  if(!d.held){$('out').innerHTML='';return}
+  const boats=prep(d.races[ri]);
+  if(!boats.some(b=>b.c===1)){$('out').innerHTML='<div class="c">1コースの選手が分かりません。</div>';return}
+  const B=base(boats,d.date),o=sim(boats,Math.log(B.pf/(1-B.pf))),nn=o.nige||1,nm=(o.N-o.nige)||1,bn=i=>`${boats[i].e}号艇 ${esc(boats[i].name)}`;
+  const t2=top(o.n2,3).map(([v,i])=>`<tr><td class="l">${bn(i)}</td><td>${P(v/nn)}</td></tr>`).join('');
+  const hd=top(o.h,3).map(([v,i])=>{const tt=top(o.ht[i].slice(1),2).filter(x=>x[0]).map(([c,k])=>`${TN[k+1]} ${Math.round(c/(v||1)*100)}%`).join(' ／ ');
+    return `<tr><td class="l">${bn(i)}</td><td>${P(v/nm)}</td><td class="l">${tt}</td></tr>`}).join('');
+  const nx=top(o.n2b,3).map(([v,i])=>`<tr><td class="l">${bn(i)}</td><td>${P(v/nm)}</td></tr>`).join('');
+  const tk=o.t.slice(1).map((v,k)=>`${TN[k+1]} ${Math.round(v/nm*100)}%`).join(' ／ ');
+  const tr=(m,n)=>tri(m).slice(0,5).map(([k,v])=>`<tr><td>${k}</td><td>${P(v/n)}</td></tr>`).join('');
+  $('out').innerHTML=`<div class="c"><h2>イン逃げ確率（${bn(boats.findIndex(b=>b.c===1))}）</h2><div class="big">${P(o.nige/o.N)}</div>
+   <p class="s">逃げ確率の計算値（ベース）は ${P(B.pf)}。そこに、このレースのスタートの差を加えて、1万回再現しました。</p>
+   <table><tr><th>艇</th><th>進入</th><th>1着確率（合計100%）</th></tr>${boats.map((b,i)=>`<tr><td class="l">${bn(i)}</td><td>${b.c}</td><td>${P(o.w[i]/o.N)}</td></tr>`).join('')}</table></div>
+   <div class="c"><h2>イン逃げのとき</h2><table><tr><th>2着（軸）候補</th><th>割合</th></tr>${t2}</table>
+   <table><tr><th>3連単（逃げたうちの割合）</th><th>割合</th></tr>${tr(o.tri,nn)}</table></div>
+   <div class="c"><h2>イン逃げしないとき（${P(1-o.nige/o.N)}）</h2><table><tr><th>頭候補</th><th>割合</th><th>決まり手</th></tr>${hd}</table>
+   <table><tr><th>2着（軸）候補</th><th>割合</th></tr>${nx}</table><p>決まり手：${tk}</p>
+   <table><tr><th>3連単（逃げないうちの割合）</th><th>割合</th></tr>${tr(o.triB,nm)}</table></div>
+   <div class="c"><h2>そのほか選手の指標（4コース：${slow?'スロー':'ダッシュ'}）</h2>${others(boats)}<p class="s">⚠は母数10走未満。数字は、過去のレースの実績です。</p></div>
+   <div class="c"><h2>多摩川の枠別の1着率と決まり手</h2>${tamaTable()}</div>
+   <p class="s">進入コースは、展示で進入が分かればそのコース、まだなら枠なりです。1コースの選手が、逃げ以外（抜き・恵まれ）で勝つ場合は、入れていません。</p>`;
+}
+const J=u=>fetch(u).then(r=>r.ok?r.json():Promise.reject());
+Promise.all([J('data/tamagawa.json'),J('data/nige.json'),J('data/st3.json').catch(()=>J('data/st2.json')),J('data/tama.json').catch(()=>null)]).then(([a,b,c,e])=>{
+  D=a;S=b;ST=c;TM=e;const G=S.g;
+  g0=G.inn[0]?G.inn[1]/G.inn[0]:.5;gc=G.c.map(x=>x[0]?x[1]/x[0]:1/6);
+  const tn=Object.values(S.tm).reduce((s,m)=>s+m.n,0);tmAll=tn?Object.values(S.tm).reduce((s,m)=>s+m.nige,0)/tn:g0;
+  const cn=Array(6).fill(0),cs=Array(6).fill(0);
+  for(const o of Object.values(ST.racers))for(const c in o){cs[c-1]+=o[c].s;cn[c-1]+=o[c].n}
+  GM=cs.map((s,i)=>cn[i]?s/cn[i]:.16);
+  TP=Array.from({length:6},()=>Array(6).fill(0));
+  if(TM)Object.values(TM.m).forEach(m=>m.c.forEach((r,i)=>r.forEach((v,t)=>TP[i][t]+=v)));
+  D.days.length?draw():$('top').textContent='データがまだありません。';
+}).catch(()=>{$('top').textContent='データを読み込めませんでした。（集計が終わっていない可能性があります）'});
+</script></main></body></html>
