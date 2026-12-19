@@ -27,12 +27,13 @@ th{color:var(--sb);font-weight:500;font-size:12px}td.l{text-align:left}summary{c
 <p class="s">過去数年・全国の実績（非公式データ）が元の簡易モデルです。係数は仮の値で、実際の結果との照合はまだです。舟券は自己責任で。</p>
 <div class="c" id="head">読み込み中…</div><div id="out"></div>
 <script>window.onerror=function(m,s,l){document.getElementById('head').textContent='エラー：'+m+'（'+String(s||'').split('/').pop()+' '+l+'行目）'}</script>
-<script src="sim-a.js?v=100" onerror="document.getElementById('head').textContent='sim-a.js が読み込めません'"></script>
-<script src="sim-b.js?v=100" onerror="document.getElementById('head').textContent='sim-b.js が読み込めません'"></script>
-<script src="tabs-a.js?v=99" onerror="document.getElementById('head').textContent='tabs-a.js が読み込めません'"></script>
-<script src="tabs-b.js?v=99" onerror="document.getElementById('head').textContent='tabs-b.js が読み込めません'"></script>
-<script src="pie.js?v=99" onerror="document.getElementById('head').textContent='pie.js が読み込めません'"></script>
-<script src="final.js?v=100" onerror="document.getElementById('head').textContent='final.js が読み込めません'"></script>
-<script src="start2.js?v=99" onerror="document.getElementById('head').textContent='start2.js が読み込めません'"></script>
+<script>
+(function(){
+  var t=Date.now(),L=['sim-a','sim-b','tabs-a','tabs-b','pie','final','start2'];
+  L.forEach(function(n){
+    document.write('<script src="'+n+'.js?t='+t+'" onerror="document.getElementById(\'head\').textContent=\''+n+'.js が読み込めません\'"><\/script>');
+  });
+})();
+</script>
 <script>if(typeof SIMA==='undefined'||typeof SIMB==='undefined'||typeof TABA==='undefined'||typeof TABB==='undefined'||typeof PIE==='undefined'||typeof FIN==='undefined'||typeof STT==='undefined')document.getElementById('head').textContent='いくつかのファイルが、途中で切れているか、読み込めていません。（sim-a, sim-b, tabs-a, tabs-b, pie, final, start2 の各.js）'</script>
 </main></body></html>
