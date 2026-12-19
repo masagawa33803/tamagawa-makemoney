@@ -1,5 +1,6 @@
 var viewStAct=viewSt;
 let STM=null;
+const TY={nige:.7,kiwami:.8,gap:.08,top:.3};
 const gs=()=>Math.sqrt(-2*Math.log(1-R()))*Math.cos(6.2832*R());
 function stOff(mm){
   if(!STM)return 0;
@@ -43,13 +44,37 @@ sim=function(boats,L0,N=10000){
   }
   LAST={o,boats};return o;
 };
+function stStats(bs,off){
+  const NS=4000,sp=bs.map(b=>mkSmp(b.no,b.c,off)),sum=bs.map(()=>0),top=bs.map(()=>0);
+  for(let k=0;k<NS;k++){const v=sp.map(f=>f()),mn=Math.min(...v);v.forEach((t,i)=>{sum[i]+=t;if(t===mn)top[i]++})}
+  return bs.map((b,i)=>({m:sum[i]/NS,t:top[i]/NS}));
+}
+function typeCard(){
+  const o=LAST.o,bs=LAST.boats,N=o.N,off=stOff(D.days[di].date.slice(5,7));
+  const rr=no=>{for(const r of D.days[di].races||[])for(const x of r.racers||[])if(x.no===no)return x;return null};
+  const info=bs.map(b=>rr(b.no)||{});
+  const pn=o.nige/N,top=o.w.indexOf(Math.max(...o.w)),out=[];
+  if(pn>=TY.nige)out.push({t:pn>=TY.kiwami?'イン逃げ鉄板・極':'イン逃げ鉄板',d:`イン逃げ率 ${P(pn)}`,c:pn>=TY.kiwami?'#c0392b':'#e67e22'});
+  const nw=info.map(x=>+x.nw||0),mx=Math.max(...nw),uniq=nw.filter(v=>v===mx).length===1&&mx>0;
+  const a1=info.map((x,i)=>rkL(x.rank)==='A1'?i:-1).filter(i=>i>=0);
+  const byNw=uniq&&nw.indexOf(mx)===top,byA1=a1.length===1&&a1[0]===top;
+  if(byNw||byA1){const why=[];if(byNw)why.push(`勝率トップ(${mx.toFixed(2)})`);if(byA1)why.push('唯一のA1');
+    out.push({t:'本命筆頭',d:`${bs[top].e}号艇 ${esc(bs[top].name)}：${why.join('・')}、1着率も1位(${P(o.w[top]/N)})`,c:'#2e86c1'})}
+  const ss=stStats(bs,off),mk=[];
+  bs.forEach((b,i)=>{if(b.c<2)return;const j=bs.findIndex(x=>x.c===b.c-1);if(j<0)return;const df=ss[j].m-ss[i].m;
+    if(df>=TY.gap&&ss[i].t>=TY.top)mk.push(`${b.e}号艇 ${esc(b.name)}：内側の${bs[j].e}号艇より平均STが${df.toFixed(2)}秒早い・最速の確率 ${P(ss[i].t)}`)});
+  if(mk.length)out.push({t:'まくりチャンス',d:mk.join('<br>'),c:'#8e44ad'});
+  return `<div class="c"><h2>レースのタイプ</h2>`+(out.length?out.map(x=>`<div class="r"><span style="background:${x.c};color:#fff;border-radius:6px;padding:2px 8px;font-weight:700;white-space:nowrap">${x.t}</span><span style="margin-left:8px">${x.d}</span></div>`).join(''):'<p>どのタイプにも当てはまりません（混戦）。</p>')+
+   `<p class="s">イン逃げ鉄板：イン逃げ率${Math.round(TY.nige*100)}%以上（${Math.round(TY.kiwami*100)}%以上は極）／本命筆頭：勝率トップまたは唯一のA1で、1着率が1位／まくりチャンス：内側の艇より平均STが${TY.gap}秒以上早く、最速の確率${Math.round(TY.top*100)}%以上。</p></div>`;
+}
 function topCard(){
+  let ty='';try{ty=typeCard()}catch(e){ty=''}
   const o=LAST.o,bs=LAST.boats,N=o.N,i=o.w.indexOf(Math.max(...o.w)),e=bs[i].e;
   let tot=0;const s2={},s3={};
   for(const m of[o.tri,o.triB])for(const[k,v]of Object.entries(m)){const[a,b,c]=k.split('-').map(Number);if(a!==e)continue;tot+=v;s2[b]=(s2[b]||0)+v;s3[c]=(s3[c]||0)+v}
   const tech=bs[i].c===1?[['逃げ',1]]:topK(o.ht[i].slice(1),2).filter(x=>x[0]).map(([c,k])=>[TN[k+1],c/(o.h[i]||1)]);
   const rows=bs.filter(b=>b.e!==e).map(b=>({b,a:(s2[b.e]||0)/(tot||1),c:(s3[b.e]||0)/(tot||1)})).sort((x,y)=>y.a+y.c-x.a-x.c);
-  return `<div class="c"><h2>本命（1着率が最も高い艇）</h2><div class="r">${badge(e)}<b style="width:auto">${esc(bs[i].name)}</b><span style="margin-left:auto">1着率 <b style="width:auto">${P(o.w[i]/N)}</b></span></div>
+  return ty+`<div class="c"><h2>本命（1着率が最も高い艇）</h2><div class="r">${badge(e)}<b style="width:auto">${esc(bs[i].name)}</b><span style="margin-left:auto">1着率 <b style="width:auto">${P(o.w[i]/N)}</b></span></div>
    <p>想定の決まり手：${tech.map(([n,v])=>`${n} ${Math.round(v*100)}%`).join(' ／ ')}</p>
    <table><tr><th>他の艇</th><th>2着内率</th><th>3着内率</th></tr>${rows.map(r=>`<tr><td class="l">${badge(r.b.e)}${esc(r.b.name)}</td><td>${P(r.a)}</td><td>${P(r.c)}</td></tr>`).join('')}</table>
    <p class="s">この艇が頭になった場合に、各艇が2着・3着に入る割合です。</p></div>`;
@@ -66,4 +91,5 @@ draw=function(){
 };
 fetch('data/stm.json?t='+Date.now()).then(r=>r.ok?r.json():null).then(j=>{STM=j;if(D)draw()}).catch(()=>{});
 if(D)draw();
+const _tc=typeCard;typeCard=function(){const h=_tc();return h.includes('どのタイプにも')?'':h};
 var FIN=1;
