@@ -64,7 +64,8 @@ function typeCard(){
   bs.forEach((b,i)=>{if(b.c<2)return;const j=bs.findIndex(x=>x.c===b.c-1);if(j<0)return;const df=ss[j].m-ss[i].m;
     if(df>=TY.gap&&ss[i].t>=TY.top)mk.push(`${b.e}号艇 ${esc(b.name)}：内側の${bs[j].e}号艇より平均STが${df.toFixed(2)}秒早い・最速の確率 ${P(ss[i].t)}`)});
   if(mk.length)out.push({t:'まくりチャンス',d:mk.join('<br>'),c:'#8e44ad'});
-  return `<div class="c"><h2>レースのタイプ</h2>`+(out.length?out.map(x=>`<div class="r"><span style="background:${x.c};color:#fff;border-radius:6px;padding:2px 8px;font-weight:700;white-space:nowrap">${x.t}</span><span style="margin-left:8px">${x.d}</span></div>`).join(''):'<p>どのタイプにも当てはまりません（混戦）。</p>')+
+  if(!out.length)return '';
+  return `<div class="c"><h2>レースのタイプ</h2>`+out.map(x=>`<div class="r"><span style="background:${x.c};color:#fff;border-radius:6px;padding:2px 8px;font-weight:700;white-space:nowrap">${x.t}</span><span style="margin-left:8px">${x.d}</span></div>`).join('')+
    `<p class="s">イン逃げ鉄板：イン逃げ率${Math.round(TY.nige*100)}%以上（${Math.round(TY.kiwami*100)}%以上は極）／本命筆頭：勝率トップまたは唯一のA1で、1着率が1位／まくりチャンス：内側の艇より平均STが${TY.gap}秒以上早く、最速の確率${Math.round(TY.top*100)}%以上。</p></div>`;
 }
 function topCard(){
@@ -91,5 +92,4 @@ draw=function(){
 };
 fetch('data/stm.json?t='+Date.now()).then(r=>r.ok?r.json():null).then(j=>{STM=j;if(D)draw()}).catch(()=>{});
 if(D)draw();
-const _tc=typeCard;typeCard=function(){const h=_tc();return h.includes('どのタイプにも')?'':h};
 var FIN=1;
