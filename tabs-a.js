@@ -14,10 +14,8 @@ function stChart(rows){
     s+=`<circle cx="18" cy="${cy}" r="13" fill="${COL[e-1]}" stroke="#fff" stroke-opacity=".7"/><text x="18" y="${cy+6}" font-size="16" font-weight="700" text-anchor="middle" fill="${TXT[e-1]}">${e}</text>`;
     s+=`<text x="38" y="${cy+5}" font-size="13" fill="#dbe7f3">${esc(String(r.x.name||'').replace(/\s/g,'').slice(0,4))}</text>`;
     if(!n)return;
-    const mean=p.s/n,mx=stX(mean),m=Math.max(...p.h,1);
+    const m=Math.max(...p.h,1);
     p.h.forEach((c,b)=>{if(c)s+=`<rect x="${(stX(b/100)-5.4).toFixed(1)}" y="${cy-17}" width="10.8" height="34" rx="3" fill="#fff" fill-opacity="${(.04+.55*c/m).toFixed(2)}"/>`});
-    s+=`<g opacity="${n<10?.5:1}"><polygon points="${mx-62},${cy-9} ${mx-24},${cy-9} ${mx},${cy} ${mx-24},${cy+9} ${mx-62},${cy+9}" fill="${COL[e-1]}" stroke="#fff" stroke-opacity=".7"/></g>`;
-    s+=`<text x="${mx+7}" y="${cy+7}" font-size="19" font-weight="700" fill="#fff">${mean.toFixed(2)}${n<10?'⚠':''}</text>`;
   });
   return s+'</svg>';
 }
@@ -32,7 +30,7 @@ function stTable(rows){
 function viewSt(r){
   const rows=r.racers.slice().sort((a,b)=>a.e-b.e).map(x=>{const c=x.c||x.e;return{x,c,p:ST.racers[x.no]?.[c]}});
   return `<div class="pnl">${stChart(rows)}</div><div class="c">${stTable(rows)}
-   <p class="s">矢印が平均ST、背後の濃淡が過去のSTの出やすさ（濃いほど多い）。過去1年・全国の、その進入コースでの実績です。<br>安定率＝過去の各レースで、ST最速の選手との差が0.04秒以内だった割合／出遅れ率＝同じく0.08秒以上遅れた割合。進入コースは、展示で進入が分かればそのコース、まだなら枠なりです。</p></div>`;
+   <p class="s">背後の濃淡が、過去のSTの出やすさです（濃いほど多い）。過去1年・全国の、その進入コースでの実績です。<br>安定率＝過去の各レースで、ST最速の選手との差が0.04秒以内だった割合／出遅れ率＝同じく0.08秒以上遅れた割合。進入コースは、展示で進入が分かればそのコース、まだなら枠なりです。</p></div>`;
 }
 function viewCard(r){
   return '<div class="c"><table><tr><th>号艇</th><th>選手</th><th>級</th><th>全国勝率</th><th>当地勝率</th><th>モーター2連率</th><th>平均ST</th><th>展示</th><th>進入</th></tr>'+
