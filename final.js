@@ -1,3 +1,4 @@
+var viewStAct=viewSt;
 let STM=null;
 const gs=()=>Math.sqrt(-2*Math.log(1-R()))*Math.cos(6.2832*R());
 function stOff(mm){
